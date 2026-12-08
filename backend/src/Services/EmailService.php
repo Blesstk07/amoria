@@ -55,7 +55,7 @@ class EmailService
         // ---------- Debug SMTP ----------
         // Niveau 2 = messages envoyés par le client ET réponses du serveur.
         // À repasser à 0 une fois le problème réglé.
-        $mail->SMTPDebug = 2;
+        $mail->SMTPDebug = (($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'development') === 'development') ? 2 : 0;
 
         // On redirige le debug vers le log PHP au lieu de l'afficher.
         // Important : un echo casserait la réponse JSON de l'API.
@@ -182,7 +182,7 @@ class EmailService
         $mail->Timeout = 15;
 
         // Debug SMTP : à désactiver en production
-        $mail->SMTPDebug = 2;
+        $mail->SMTPDebug = (($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'development') === 'development') ? 2 : 0;
         $mail->Debugoutput = function ($str, $level): void {
             error_log("SMTP DEBUG [$level] $str");
         };

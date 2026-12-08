@@ -5,3 +5,5 @@
 
 # Dépendances Composer
 /vendor/
+# Cookies de test
+cookies.txt

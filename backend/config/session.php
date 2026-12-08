@@ -10,8 +10,9 @@ if (session_status() === PHP_SESSION_NONE) {
         'lifetime' => 0,
         'path' => '/',
         'domain' => '',
-        'secure' => !empty($_SERVER['HTTPS'])
-            && $_SERVER['HTTPS'] !== 'off',
+        'secure' => ((($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'development') === 'production')
+            || (($_ENV['SESSION_SECURE'] ?? getenv('SESSION_SECURE') ?: '') === 'true'))
+            || (($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'development') === 'production'),
         'httponly' => true,
         'samesite' => 'Lax'
     ]);
