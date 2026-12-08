@@ -1,0 +1,131 @@
+.state-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.state-loading--page {
+  min-height: 40vh;
+}
+
+.state-loading--section {
+  padding: var(--space-4);
+}
+
+.state-loading--inline {
+  flex-direction: row;
+  padding: 0;
+  gap: var(--space-2);
+}
+
+.state-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: state-spin 0.8s linear infinite;
+}
+
+.state-spinner--static {
+  animation: none;
+}
+
+@keyframes state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-spinner {
+    animation: none;
+  }
+}
+
+.state-skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.state-skeleton {
+  height: 64px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-primary-soft) 0%,
+    var(--color-border) 50%,
+    var(--color-primary-soft) 100%
+  );
+  background-size: 200% 100%;
+  animation: state-shimmer 1.4s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-skeleton {
+    animation: none;
+  }
+}
+
+@keyframes state-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.state-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-danger-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.state-error__message {
+  margin: 0;
+  font-weight: 600;
+}
+
+.state-error__details {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.state-empty__icon {
+  color: var(--color-primary);
+  font-size: 2rem;
+}
+
+.state-empty__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--color-charcoal);
+}
+
+.state-empty__description {
+  margin: 0;
+  color: var(--color-muted);
+  max-width: 40ch;
+}

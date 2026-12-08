@@ -1,48 +1,81 @@
-
-import { useState } from 'react'
 import { Check } from 'lucide-react'
+import LoadingState from '../states/LoadingState'
+import ErrorState from '../states/ErrorState'
+import EmptyState from '../states/EmptyState'
 
-const AVAILABLE_INTERESTS = [
-  { id: 1, name: 'Voyages', emoji: '✈️' },
-  { id: 2, name: 'Musique', emoji: '🎵' },
-  { id: 3, name: 'Cinéma', emoji: '🎬' },
-  { id: 4, name: 'Lecture', emoji: '📚' },
-  { id: 5, name: 'Sport', emoji: '⚽' },
-  { id: 6, name: 'Cuisine', emoji: '🍳' },
-  { id: 7, name: 'Technologie', emoji: '💻' },
-  { id: 8, name: 'Nature', emoji: '🌿' },
-  { id: 9, name: 'Art et culture', emoji: '🎨' },
-  { id: 10, name: 'Entrepreneuriat', emoji: '💡' },
-  { id: 11, name: 'Photographie', emoji: '📷' },
-  { id: 12, name: 'Spiritualité', emoji: '✨' },
-]
-
-function InterestsSelector({ selectedIds = [], onChange }) {
-  const [selected, setSelected] = useState(selectedIds)
-
+function InterestsSelector({
+  interests = [],
+  selectedIds = [],
+  onChange,
+  loading = false,
+  error = '',
+  onRetry,
+}) {
   const toggleInterest = (id) => {
-    const updated = selected.includes(id)
-      ? selected.filter((item) => item !== id)
-      : [...selected, id]
+    const updated = selectedIds.includes(id)
+      ? selectedIds.filter((item) => item !== id)
+      : [...selectedIds, id]
 
     if (updated.length > 20) return
 
-    setSelected(updated)
-    onChange(updated)
+    if (onChange) {
+      onChange(updated)
+    }
+  }
+
+  if (loading) {
+    return (
+      <section className="interests-selector">
+        <div className="profile-form-heading">
+          <h2>Mes centres d'intérêt</h2>
+          <p>Sélectionnez les activités et passions qui vous ressemblent.</p>
+        </div>
+        <LoadingState variant="section" message="Chargement des centres d'intérêt…" count={4} />
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section className="interests-selector">
+        <div className="profile-form-heading">
+          <h2>Mes centres d'intérêt</h2>
+          <p>Sélectionnez les activités et passions qui vous ressemblent.</p>
+        </div>
+        <ErrorState
+          message="Impossible de charger les centres d'intérêt"
+          details={error}
+          onRetry={onRetry}
+        />
+      </section>
+    )
+  }
+
+  if (!interests || interests.length === 0) {
+    return (
+      <section className="interests-selector">
+        <div className="profile-form-heading">
+          <h2>Mes centres d'intérêt</h2>
+          <p>Sélectionnez les activités et passions qui vous ressemblent.</p>
+        </div>
+        <EmptyState
+          title="Aucun centre d'intérêt disponible"
+          description="Le catalogue n'est pas encore disponible."
+        />
+      </section>
+    )
   }
 
   return (
     <section className="interests-selector">
       <div className="profile-form-heading">
         <h2>Mes centres d'intérêt</h2>
-        <p>
-          Sélectionnez les activités et passions qui vous ressemblent.
-        </p>
+        <p>Sélectionnez les activités et passions qui vous ressemblent.</p>
       </div>
 
       <div className="interests-grid">
-        {AVAILABLE_INTERESTS.map((interest) => {
-          const isSelected = selected.includes(interest.id)
+        {interests.map((interest) => {
+          const isSelected = selectedIds.includes(interest.id)
 
           return (
             <button
@@ -52,7 +85,6 @@ function InterestsSelector({ selectedIds = [], onChange }) {
               onClick={() => toggleInterest(interest.id)}
               aria-pressed={isSelected}
             >
-              <span className="interest-emoji">{interest.emoji}</span>
               <span>{interest.name}</span>
 
               {isSelected && (
@@ -66,10 +98,10 @@ function InterestsSelector({ selectedIds = [], onChange }) {
       </div>
 
       <p className="interests-counter">
-        {selected.length} centre(s) sélectionné(s)
+        {selectedIds.length} centre(s) sélectionné(s)
       </p>
 
-      {selected.length === 0 && (
+      {selectedIds.length === 0 && (
         <p className="interests-warning">
           Sélectionnez au moins un centre d'intérêt.
         </p>

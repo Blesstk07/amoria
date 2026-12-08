@@ -1,11 +1,14 @@
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LoaderCircle } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
 import './Login.css'
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { checkSession } = useAuth()
 
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
@@ -71,10 +74,24 @@ async function handleSubmit(event) {
 
     sessionStorage.setItem('csrfToken', result.data.csrfToken)
 
+    const sessionStatus = await checkSession()
+
+    if (sessionStatus !== 'authenticated') {
+      setStatus('error')
+      setMessage('La session n’a pas pu être confirmée. Réessaie.')
+      return
+    }
+
     setStatus('success')
     setMessage(result.message || 'Connexion réussie !')
 
-    navigate('/dashboard', { replace: true })
+    const from = location.state?.from
+    const target =
+      typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
+        ? from
+        : '/dashboard'
+
+    navigate(target, { replace: true })
 
   } catch (error) {
     console.error('Erreur de connexion :', error)

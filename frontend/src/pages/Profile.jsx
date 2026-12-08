@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LoaderCircle } from 'lucide-react'
 
 import DashboardLayout from '../layouts/DashboardLayout'
+import LoadingState from '../components/states/LoadingState'
+import ErrorState from '../components/states/ErrorState'
 import ProfileForm from '../components/profile/ProfileForm'
 import InterestsSelector from '../components/profile/InterestsSelector'
 import PreferencesForm from '../components/profile/PreferencesForm'
@@ -11,22 +13,10 @@ import {
   getProfile,
   updateProfile,
   updatePreferences,
+  getInterests,
 } from '../services/profileService'
 
 import './Profile.css'
-
-function ProfileSkeleton() {
-  return (
-    <div className="profile-content" aria-busy="true">
-      <span className="sr-only" role="status">
-        Chargement de votre profil…
-      </span>
-      <div className="skeleton profile-skeleton-card" />
-      <div className="skeleton profile-skeleton-card" />
-      <div className="skeleton profile-skeleton-card" />
-    </div>
-  )
-}
 
 function Profile() {
   const navigate = useNavigate()
@@ -43,9 +33,13 @@ function Profile() {
   const [success, setSuccess] = useState('')
   const [formVersion, setFormVersion] = useState(0)
 
+  const [interestsCatalog, setInterestsCatalog] = useState([])
+  const [interestsLoading, setInterestsLoading] = useState(false)
+  const [interestsError, setInterestsError] = useState('')
+
   const selectedIds = interests.map((interest) => interest.id)
 
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     try {
       const data = await getProfile()
 
@@ -64,13 +58,37 @@ function Profile() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [navigate])
 
-  useEffect(() => {
-    loadProfile()
+  const loadInterestsCatalog = useCallback(async () => {
+    setInterestsLoading(true)
+    setInterestsError('')
+
+    try {
+      const data = await getInterests()
+      setInterestsCatalog(Array.isArray(data) ? data : [])
+    } catch (err) {
+      setInterestsError(err.message || "Impossible de charger les centres d'intérêt.")
+    } finally {
+      setInterestsLoading(false)
+    }
   }, [])
 
-  // Le message de réussite disparaît tout seul
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      loadProfile()
+    }, 0)
+
+    return () => clearTimeout(timeoutId)
+  }, [loadProfile])
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      loadInterestsCatalog()
+    }, 0)
+
+    return () => clearTimeout(timeoutId)
+  }, [loadInterestsCatalog])
   useEffect(() => {
     if (!success) return
 
@@ -108,8 +126,10 @@ function Profile() {
     setInterests(
       ids.map((id) => ({
         id,
-        name: interests.find((interest) => interest.id === id)?.name
-          || 'Centre d’intérêt',
+        name:
+          interestsCatalog.find((interest) => interest.id === id)?.name ||
+          interests.find((interest) => interest.id === id)?.name ||
+          'Centre d’intérêt',
       }))
     )
   }
@@ -166,19 +186,13 @@ function Profile() {
           <p>Faites découvrir votre personnalité sur Amoria.</p>
         </header>
 
-        {loading && <ProfileSkeleton />}
+        {loading && <LoadingState variant="section" message="Chargement de votre profil…" count={3} />}
 
         {!loading && (!profile || !preferences) && (
-          <div className="alert alert-error profile-load-error" role="alert">
-            <p>{error || 'Impossible de récupérer les informations du profil.'}</p>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleRetry}
-            >
-              Réessayer
-            </button>
-          </div>
+          <ErrorState
+            message={error || 'Impossible de récupérer les informations du profil.'}
+            onRetry={handleRetry}
+          />
         )}
 
         {ready && (
@@ -216,10 +230,14 @@ function Profile() {
                 className="card profile-card reveal"
                 style={{ '--i': 2 }}
               >
-                <InterestsSelector
-                  selectedIds={selectedIds}
-                  onChange={handleInterestsChange}
-                />
+              <InterestsSelector
+                interests={interestsCatalog}
+                selectedIds={selectedIds}
+                onChange={handleInterestsChange}
+                loading={interestsLoading}
+                error={interestsError}
+                onRetry={loadInterestsCatalog}
+              />
 
                 <div className="profile-save-actions">
                   <button

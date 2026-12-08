@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
 import {
   Heart,
   House,
@@ -30,6 +31,7 @@ function DashboardLayout({ breadcrumb, children }) {
   const [logoutError, setLogoutError] = useState('')
 
   const navigate = useNavigate()
+  const { logout } = useAuth()
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -45,36 +47,13 @@ function DashboardLayout({ breadcrumb, children }) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [menuOpen])
 
-  // Déconnexion sécurisée (logique inchangée)
+  // Déconnexion sécurisée via AuthContext
   const handleLogout = async () => {
     setLoggingOut(true)
     setLogoutError('')
 
     try {
-      const csrfToken = sessionStorage.getItem('csrfToken')
-
-      if (!csrfToken) {
-        throw new Error(
-          'Session de sécurité introuvable. Veuillez vous reconnecter.'
-        )
-      }
-
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          Accept: 'application/json',
-          'X-CSRF-Token': csrfToken,
-        },
-      })
-
-      const result = await response.json()
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Impossible de vous déconnecter.')
-      }
-
-      sessionStorage.removeItem('csrfToken')
+      await logout()
       navigate('/login', { replace: true })
     } catch (err) {
       setLogoutError(err.message || 'Une erreur est survenue.')

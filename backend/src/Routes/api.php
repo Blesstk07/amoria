@@ -6,6 +6,8 @@ require_once __DIR__ . '/../Controllers/DashboardController.php';
 require_once __DIR__ . '/../Controllers/ProfileController.php';
 require_once __DIR__ . '/../Controllers/DiscoveryController.php';
 require_once __DIR__ . '/../Controllers/InteractionController.php';
+require_once __DIR__ . '/../Controllers/InterestController.php';
+require_once __DIR__ . '/../Controllers/MessageController.php';
 require_once __DIR__ . '/../Security/Csrf.php';
 
 return function (Router $router): void {
@@ -65,6 +67,33 @@ return function (Router $router): void {
     $router->get('/api/dashboard', [
         DashboardController::class,
         'getDashboard'
+    ]);
+
+    // Catalogue des intérêts approuvés
+    $router->get('/api/interests', [
+        InterestController::class,
+        'getInterests'
+    ]);
+
+    // Messagerie privée
+    $router->get('/api/messages/conversations', [
+        MessageController::class,
+        'getConversations'
+    ]);
+
+    $router->get('/api/messages/conversation', [
+        MessageController::class,
+        'getMessages'
+    ]);
+
+    $router->post('/api/messages/conversation', [
+        MessageController::class,
+        'sendMessage'
+    ]);
+
+    $router->post('/api/messages/conversation/read', [
+        MessageController::class,
+        'markRead'
     ]);
 
     // Gestion du profil membre

@@ -51,7 +51,7 @@ function Footer() {
 
           <div className="footer-brand">
             <a href="#accueil" className="footer-logo">
-              amoria
+              Amoria
               <HeartIcon size={19} />
             </a>
 

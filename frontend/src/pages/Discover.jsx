@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   Briefcase,
   Compass,
   LoaderCircle,
   MapPin,
-  Sparkles,
-  SlidersHorizontal,
 } from 'lucide-react'
 
 import DashboardLayout from '../layouts/DashboardLayout'
-import {
-  getDiscoverProfiles,
-  recordProfileView,
-} from '../services/discoveryService'
+import LoadingState from '../components/states/LoadingState'
+import ErrorState from '../components/states/ErrorState'
+import EmptyState from '../components/states/EmptyState'
+import { getDiscoverProfiles, recordProfileView } from '../services/discoveryService'
+import { sendAction } from '../services/interactionService'
 
 import './Discover.css'
 
@@ -28,22 +26,6 @@ function formatLocation(profile) {
   )
 }
 
-function DiscoverSkeleton() {
-  return (
-    <div aria-busy="true">
-      <span className="sr-only" role="status">
-        Nous recherchons des profils…
-      </span>
-
-      <div className="discover-grid">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="skeleton discover-skeleton-card" />
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function Discover() {
   const [profiles, setProfiles] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -51,6 +33,10 @@ function Discover() {
   const [error, setError] = useState('')
   const [hasMore, setHasMore] = useState(false)
   const [nextCursor, setNextCursor] = useState(null)
+
+  const [actioningId, setActioningId] = useState(null)
+  const [actionError, setActionError] = useState('')
+  const [matchMessage, setMatchMessage] = useState('')
 
   const recordedViews = useRef(new Set())
 
@@ -103,7 +89,11 @@ function Discover() {
 
   // Chargement initial
   useEffect(() => {
-    loadProfiles()
+    const timeoutId = setTimeout(() => {
+      loadProfiles()
+    }, 0)
+
+    return () => clearTimeout(timeoutId)
   }, [loadProfiles])
 
   // Enregistrer les consultations des profils
@@ -151,44 +141,34 @@ function Discover() {
           </p>
         </header>
 
-        {isLoading && <DiscoverSkeleton />}
-
-        {!isLoading && error && (
-          <div className="alert alert-error discover-error" role="alert">
-            <div>
-              <strong>Impossible de charger les profils</strong>
-              <p>{error}</p>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => loadProfiles()}
-            >
-              Réessayer
-            </button>
+        {matchMessage && (
+          <div className="alert alert-success" role="status">
+            {matchMessage}
           </div>
         )}
 
+        {actionError && (
+          <ErrorState message={actionError} />
+        )}
+
+        {isLoading && <LoadingState variant="section" message="Nous recherchons des profils…" count={6} />}
+
+        {!isLoading && error && (
+          <ErrorState
+            message="Impossible de charger les profils"
+            details={error}
+            onRetry={loadProfiles}
+          />
+        )}
+
         {!isLoading && !error && profiles.length === 0 && (
-          <section className="card discover-empty reveal">
-            <div className="discover-empty-icon" aria-hidden="true">
-              <Compass size={34} />
-              <Sparkles size={17} />
-            </div>
-
-            <h2>Aucun profil pour le moment</h2>
-
-            <p>
-              Nous n’avons pas encore trouvé de profil correspondant à vos
-              préférences. Vous pouvez les modifier depuis votre profil.
-            </p>
-
-            <Link to="/profile" className="btn btn-primary">
-              <SlidersHorizontal size={18} />
-              Modifier mes préférences
-            </Link>
-          </section>
+          <EmptyState
+            icon={<Compass size={34} />}
+            title="Aucun profil pour le moment"
+            description="Nous n’avons pas encore trouvé de profil correspondant à vos préférences. Vous pouvez les modifier depuis votre profil."
+            actionLabel="Modifier mes préférences"
+            actionTo="/profile"
+          />
         )}
 
         {!isLoading && !error && profiles.length > 0 && (
@@ -205,7 +185,30 @@ function Discover() {
                 const hiddenCount =
                   (profile.interests?.length || 0) - visibleInterests.length
 
-                return (
+  // Envoyer une action Like ou Pass
+  const handleAction = async (profileId, action) => {
+    if (actioningId !== null) return
+
+    setActioningId(profileId)
+    setActionError('')
+    setMatchMessage('')
+
+    try {
+      const result = await sendAction(profileId, action)
+      setProfiles((current) => current.filter((p) => p.profile_id !== profileId))
+
+      if (result?.matched) {
+        setMatchMessage('C’est un Match ! Vous vous êtes mutuellement aimés.')
+        setTimeout(() => setMatchMessage(''), 6000)
+      }
+    } catch (err) {
+      setActionError(err.message || 'Impossible d’enregistrer cette interaction.')
+    } finally {
+      setActioningId(null)
+    }
+  }
+
+  return (
                   <article
                     className="card card-interactive discover-card reveal"
                     key={profile.profile_id}
@@ -260,6 +263,25 @@ function Discover() {
                           )}
                         </ul>
                       )}
+
+                      <div className="discover-actions">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={actioningId === profile.profile_id}
+                          onClick={() => handleAction(profile.profile_id, 'PASS')}
+                        >
+                          {actioningId === profile.profile_id ? '…' : 'Passer'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={actioningId === profile.profile_id}
+                          onClick={() => handleAction(profile.profile_id, 'LIKE')}
+                        >
+                          {actioningId === profile.profile_id ? '…' : '❤ Like'}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 )

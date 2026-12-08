@@ -10,30 +10,14 @@ import {
 } from 'lucide-react'
 
 import DashboardLayout from '../layouts/DashboardLayout'
+import LoadingState from '../components/states/LoadingState'
+import ErrorState from '../components/states/ErrorState'
 import './Dashboard.css'
 
 const accountStatus = {
   ACTIVE: 'Compte actif',
   SUSPENDED: 'Compte suspendu',
   BANNED: 'Compte bloqué',
-}
-
-function DashboardSkeleton() {
-  return (
-    <div aria-busy="true">
-      <span className="sr-only" role="status">
-        Préparation de votre espace personnel…
-      </span>
-
-      <div className="skeleton dashboard-skeleton-hero" />
-
-      <div className="dashboard-stats">
-        <div className="skeleton skeleton-block" />
-        <div className="skeleton skeleton-block" />
-        <div className="skeleton skeleton-block" />
-      </div>
-    </div>
-  )
 }
 
 function Dashboard() {
@@ -81,20 +65,13 @@ function Dashboard() {
 
   return (
     <DashboardLayout breadcrumb="Tableau de bord">
-      {loading && <DashboardSkeleton />}
+      {loading && <LoadingState variant="page" message="Préparation de votre espace…" count={4} />}
 
       {!loading && error && (
-        <div className="alert alert-error dashboard-error" role="alert">
-          <p>{error}</p>
-
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => window.location.reload()}
-          >
-            Réessayer
-          </button>
-        </div>
+        <ErrorState
+          message={error || 'Impossible de charger votre espace.'}
+          onRetry={() => window.location.reload()}
+        />
       )}
 
       {!loading && member && (
